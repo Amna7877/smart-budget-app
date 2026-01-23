@@ -1,293 +1,229 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { 
-  FaUser, 
-  FaEnvelope, 
-  FaLock, 
-  FaEye, 
-  FaEyeSlash,
-  FaGoogle,
-  FaFacebook,
-  FaCheckCircle,
-  FaChartPie,
-  FaUsers,
-  FaHome,
-  FaBriefcase,
-  FaCalendarAlt,
-  FaArrowRight,
-  FaShieldAlt
-} from "react-icons/fa";
+import { FaUser, FaEnvelope, FaLock, FaCheck, FaArrowRight } from "react-icons/fa";
 
-const SignUp = ({ switchToLogin }) => {
-  const navigate = useNavigate();
-  
+const SignUp = ({ onSignup, switchToLogin }) => {
   const [formData, setFormData] = useState({
-    fullName: "",
+    name: "",
     email: "",
     password: "",
     confirmPassword: "",
-    budgetType: "",
-    agreeTerms: false
+    terms: false,
+    budgetType: "Personal",
   });
-
+  
+  const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [passwordStrength, setPasswordStrength] = useState({
-    score: 0,
-    message: ""
-  });
+  const [passwordStrength, setPasswordStrength] = useState("");
 
-  const budgetTypes = [
-    { value: "", label: "Choose budget type", icon: null },
-    { value: "couple", label: "Couple / Wedding", icon: <FaUsers /> },
-    { value: "family", label: "Family Budget", icon: <FaHome /> },
-    { value: "personal", label: "Personal Finance", icon: <FaUser /> },
-    { value: "business", label: "Business Budget", icon: <FaBriefcase /> },
-    { value: "event", label: "Event Planning", icon: <FaCalendarAlt /> }
-  ];
-
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value
-    }));
-
-    if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: "" }));
+  const calculatePasswordStrength = (password) => {
+    if (password.length === 0) return "";
+    if (password.length < 6) return "weak";
+    if (password.length < 10) return "medium";
+    if (/[A-Z]/.test(password) && /[0-9]/.test(password) && /[^A-Za-z0-9]/.test(password)) {
+      return "strong";
     }
-
-    if (name === "password") {
-      checkPasswordStrength(value);
-    }
-
-    if (name === "confirmPassword") {
-      if (value && value !== formData.password) {
-        setErrors(prev => ({
-          ...prev,
-          confirmPassword: "Passwords do not match"
-        }));
-      } else {
-        setErrors(prev => ({
-          ...prev,
-          confirmPassword: ""
-        }));
-      }
-    }
-  };
-
-  const checkPasswordStrength = (password) => {
-    let score = 0;
-    let message = "";
-
-    if (password.length >= 8) score += 1;
-    if (/[A-Z]/.test(password)) score += 1;
-    if (/[0-9]/.test(password)) score += 1;
-    if (/[^A-Za-z0-9]/.test(password)) score += 1;
-
-    switch (score) {
-      case 0:
-        message = "Very Weak";
-        break;
-      case 1:
-        message = "Weak";
-        break;
-      case 2:
-        message = "Fair";
-        break;
-      case 3:
-        message = "Good";
-        break;
-      case 4:
-        message = "Strong";
-        break;
-      default:
-        message = "";
-    }
-
-    setPasswordStrength({ score, message });
+    return "medium";
   };
 
   const validateForm = () => {
     const newErrors = {};
-
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = "Full name is required";
+    
+    if (!formData.name.trim()) {
+      newErrors.name = "Name is required";
     }
-
-    if (!formData.email.trim()) {
+    
+    if (!formData.email) {
       newErrors.email = "Email is required";
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = "Please enter a valid email address";
+      newErrors.email = "Email is invalid";
     }
-
+    
     if (!formData.password) {
       newErrors.password = "Password is required";
-    } else if (formData.password.length < 8) {
-      newErrors.password = "Password must be at least 8 characters";
+    } else if (formData.password.length < 6) {
+      newErrors.password = "Password must be at least 6 characters";
+    } else if (passwordStrength === "weak") {
+      newErrors.password = "Password is too weak";
     }
-
-    if (!formData.confirmPassword) {
-      newErrors.confirmPassword = "Please confirm your password";
-    } else if (formData.password !== formData.confirmPassword) {
+    
+    if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = "Passwords do not match";
     }
-
-    if (!formData.budgetType) {
-      newErrors.budgetType = "Please select a budget type";
+    
+    if (!formData.terms) {
+      newErrors.terms = "You must accept the terms and conditions";
     }
-
-    if (!formData.agreeTerms) {
-      newErrors.agreeTerms = "You must agree to the terms";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    
+    return newErrors;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const validationErrors = validateForm();
     
-    if (!validateForm()) {
-      const form = e.target;
-      form.classList.add("shake");
-      setTimeout(() => form.classList.remove("shake"), 500);
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
       return;
     }
 
-    setIsLoading(true);
+    setLoading(true);
+    setErrors({});
 
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 1500));
       
-      const successMessage = document.createElement("div");
-      successMessage.className = "alert-success";
-      successMessage.innerHTML = `
-        <FaCheckCircle style="margin-right: 10px;" />
-        Account created successfully! Redirecting to dashboard...
-      `;
-      document.body.appendChild(successMessage);
-
-      localStorage.setItem("authToken", "demo-token");
-      localStorage.setItem("user", JSON.stringify({
-        name: formData.fullName,
+      // Create user data
+      const userData = {
+        id: Date.now(),
+        name: formData.name,
         email: formData.email,
+        avatar: null,
+        createdAt: new Date().toISOString(),
         budgetType: formData.budgetType
-      }));
-
-      setTimeout(() => {
-        if (successMessage.parentNode) {
-          successMessage.remove();
+      };
+      
+      // Save authentication data
+      const authToken = 'smartbudget-signup-token-' + Date.now();
+      localStorage.setItem('authToken', authToken);
+      localStorage.setItem('user', JSON.stringify({
+        ...userData,
+        lastLogin: new Date().toISOString(),
+        preferences: {
+          currency: 'USD',
+          language: 'en',
+          notifications: true,
+          theme: 'light'
+        },
+        stats: {
+          totalBalance: 0,
+          monthlyIncome: 0,
+          monthlyExpenses: 0,
+          totalSavings: 0
         }
-        navigate("/dashboard");
-      }, 2000);
-
-      setTimeout(() => successMessage.remove(), 3000);
-    }, 2000);
+      }));
+      
+      // Save to sessionStorage
+      sessionStorage.setItem('authToken', authToken);
+      
+      // Show success
+      const successEvent = new CustomEvent('authSuccess', { 
+        detail: { 
+          user: userData,
+          message: 'Account created successfully! Welcome to SmartBudget.',
+          type: 'signup'
+        } 
+      });
+      window.dispatchEvent(successEvent);
+      
+      // Call parent callback
+      if (onSignup) onSignup();
+      
+      // Redirect
+      setTimeout(() => {
+        window.location.href = '/dashboard';
+      }, 1000);
+      
+    } catch (error) {
+      setErrors({ submit: "Signup failed. Please try again." });
+      console.error("Signup error:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleSocialSignup = (provider) => {
-    const message = document.createElement("div");
-    message.className = "alert-success";
-    message.innerHTML = `
-      <FaCheckCircle style="margin-right: 10px;" />
-      Signing up with ${provider}...
-    `;
-    document.body.appendChild(message);
-    setTimeout(() => message.remove(), 3000);
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+    
+    // Calculate password strength
+    if (name === "password") {
+      setPasswordStrength(calculatePasswordStrength(value));
+    }
+    
+    // Clear error when user starts typing
+    if (errors[name]) {
+      setErrors(prev => ({
+        ...prev,
+        [name]: "",
+      }));
+    }
   };
 
   return (
-    <div className="signup-container">
-      <button 
-        className="btn-demo"
-        onClick={() => {
-          setFormData({
-            fullName: "Demo User",
-            email: "demo@smartbudget.com",
-            password: "SecurePass123!",
-            confirmPassword: "SecurePass123!",
-            budgetType: "personal",
-            agreeTerms: true
-          });
-          checkPasswordStrength("SecurePass123!");
-        }}
-      >
-        <FaCheckCircle className="me-2" />
-        Fill Demo Data
-        <FaArrowRight className="ms-2" />
-      </button>
-
-      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+    <div className="auth-form-container">
+      <form onSubmit={handleSubmit} className="auth-form">
         <div className="form-group">
-          <div className="input-group">
+          <div className={`input-group ${errors.name ? "error" : ""}`}>
             <FaUser className="input-icon" />
             <input
               type="text"
-              name="fullName"
-              placeholder="Full Name"
-              value={formData.fullName}
+              name="name"
+              placeholder="Full name"
+              value={formData.name}
               onChange={handleChange}
-              className={errors.fullName ? "error" : ""}
-              disabled={isLoading}
+              disabled={loading}
+              className="form-control"
             />
           </div>
-          {errors.fullName && <span className="error-message">{errors.fullName}</span>}
+          {errors.name && <span className="error-message">{errors.name}</span>}
         </div>
 
         <div className="form-group">
-          <div className="input-group">
+          <div className={`input-group ${errors.email ? "error" : ""}`}>
             <FaEnvelope className="input-icon" />
             <input
               type="email"
               name="email"
-              placeholder="Email Address"
+              placeholder="Email address"
               value={formData.email}
               onChange={handleChange}
-              className={errors.email ? "error" : ""}
-              disabled={isLoading}
+              disabled={loading}
+              className="form-control"
             />
           </div>
           {errors.email && <span className="error-message">{errors.email}</span>}
         </div>
 
         <div className="form-group">
-          <div className="input-group">
+          <div className={`input-group ${errors.password ? "error" : ""}`}>
             <FaLock className="input-icon" />
             <input
               type={showPassword ? "text" : "password"}
               name="password"
-              placeholder="Create Password"
+              placeholder="Password"
               value={formData.password}
               onChange={handleChange}
-              className={errors.password ? "error" : ""}
-              disabled={isLoading}
+              disabled={loading}
+              className="form-control"
             />
-            <button
+            <button 
               type="button"
               className="password-toggle"
               onClick={() => setShowPassword(!showPassword)}
-              tabIndex="-1"
+              disabled={loading}
             >
-              {showPassword ? <FaEyeSlash /> : <FaEye />}
+              {showPassword ? "Hide" : "Show"}
             </button>
           </div>
           
           {formData.password && (
             <div className="password-strength">
               <div className="strength-info">
-                <span>Strength: </span>
-                <strong className={`strength-${passwordStrength.message.toLowerCase().replace(" ", "-")}`}>
-                  {passwordStrength.message}
-                </strong>
+                <span>Password strength:</span>
+                <span className={`strength-${passwordStrength}`}>
+                  {passwordStrength.charAt(0).toUpperCase() + passwordStrength.slice(1)}
+                </span>
               </div>
               <div className="strength-bar">
-                <div 
-                  className={`strength-fill strength-${passwordStrength.score >= 4 ? "strong" : passwordStrength.score >= 3 ? "medium" : "weak"}`}
-                  style={{ width: `${(passwordStrength.score / 4) * 100}%` }}
-                ></div>
+                <div className={`strength-fill strength-${passwordStrength}`} 
+                  style={{width: passwordStrength === 'weak' ? '33%' : passwordStrength === 'medium' ? '66%' : '100%'}}>
+                </div>
               </div>
             </div>
           )}
@@ -296,75 +232,92 @@ const SignUp = ({ switchToLogin }) => {
         </div>
 
         <div className="form-group">
-          <div className="input-group">
+          <div className={`input-group ${errors.confirmPassword ? "error" : ""}`}>
             <FaLock className="input-icon" />
             <input
-              type={showConfirmPassword ? "text" : "password"}
+              type={showPassword ? "text" : "password"}
               name="confirmPassword"
-              placeholder="Confirm Password"
+              placeholder="Confirm password"
               value={formData.confirmPassword}
               onChange={handleChange}
-              className={errors.confirmPassword ? "error" : ""}
-              disabled={isLoading}
+              disabled={loading}
+              className="form-control"
             />
-            <button
-              type="button"
-              className="password-toggle"
-              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              tabIndex="-1"
-            >
-              {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
-            </button>
           </div>
           {errors.confirmPassword && <span className="error-message">{errors.confirmPassword}</span>}
         </div>
 
         <div className="form-group">
           <div className="select-group">
-            <FaChartPie className="select-icon" />
+            <label className="form-label">Budget Type</label>
             <select
               name="budgetType"
               value={formData.budgetType}
               onChange={handleChange}
-              className={`auth-select ${errors.budgetType ? "error" : ""}`}
-              disabled={isLoading}
+              disabled={loading}
+              className="auth-select"
             >
-              {budgetTypes.map((type) => (
-                <option key={type.value} value={type.value}>
-                  {type.label}
-                </option>
-              ))}
+              <option value="Personal">Personal Budget</option>
+              <option value="Family">Family Budget</option>
+              <option value="Business">Business Budget</option>
+              <option value="Student">Student Budget</option>
             </select>
           </div>
-          {errors.budgetType && <span className="error-message">{errors.budgetType}</span>}
         </div>
 
-        <div className="form-group checkbox-group">
-          <label className={`checkbox ${errors.agreeTerms ? "error" : ""}`}>
+        <div className="checkbox-group">
+          <label className={`checkbox ${errors.terms ? "error" : ""}`}>
             <input
               type="checkbox"
-              name="agreeTerms"
-              checked={formData.agreeTerms}
+              name="terms"
+              checked={formData.terms}
               onChange={handleChange}
-              disabled={isLoading}
+              disabled={loading}
             />
+            <FaCheck className="check-icon" />
             <span>
               I agree to the{" "}
-              <a href="#" className="terms-link">Terms & Conditions</a>
-              {" "}and{" "}
-              <a href="#" className="terms-link">Privacy Policy</a>
+              <a href="#" className="terms-link" onClick={(e) => {
+                e.preventDefault();
+                alert("Terms and conditions will be shown here.");
+              }}>
+                Terms & Conditions
+              </a>{" "}
+              and{" "}
+              <a href="#" className="terms-link" onClick={(e) => {
+                e.preventDefault();
+                alert("Privacy policy will be shown here.");
+              }}>
+                Privacy Policy
+              </a>
             </span>
           </label>
-          {errors.agreeTerms && <span className="error-message">{errors.agreeTerms}</span>}
+          {errors.terms && <span className="error-message">{errors.terms}</span>}
         </div>
+
+        {errors.submit && (
+          <div className="alert alert-danger" style={{
+            background: '#f8d7da',
+            color: '#721c24',
+            padding: '12px',
+            borderRadius: '8px',
+            marginBottom: '15px',
+            fontSize: '0.9rem'
+          }}>
+            {errors.submit}
+          </div>
+        )}
 
         <button
           type="submit"
           className="btn-submit"
-          disabled={isLoading}
+          disabled={loading}
         >
-          {isLoading ? (
-            <span className="loading-spinner"></span>
+          {loading ? (
+            <>
+              <span className="loading-spinner"></span>
+              Creating account...
+            </>
           ) : (
             <>
               Create Account
@@ -375,38 +328,47 @@ const SignUp = ({ switchToLogin }) => {
       </form>
 
       <div className="divider">
-        <span>or sign up with</span>
-      </div>
-
-      <div className="social-login">
-        <button
-          className="btn-social google"
-          onClick={() => handleSocialSignup("Google")}
-          disabled={isLoading}
-        >
-          <FaGoogle />
-          <span>Google</span>
-        </button>
-        <button
-          className="btn-social facebook"
-          onClick={() => handleSocialSignup("Facebook")}
-          disabled={isLoading}
-        >
-          <FaFacebook />
-          <span>Facebook</span>
-        </button>
+        <span>Already have an account?</span>
       </div>
 
       <div className="auth-switch">
         <p>
-          Already have an account?{" "}
-          <button onClick={switchToLogin} disabled={isLoading}>
-            Login here
+          Back to{" "}
+          <button type="button" onClick={switchToLogin} disabled={loading}>
+            Login
           </button>
         </p>
       </div>
 
-      
+      <div className="auth-benefits">
+        <h5>What you get with SmartBudget:</h5>
+        <div className="benefits-grid">
+          <div className="benefit-item">
+            <FaCheck />
+            <span>Free 30-day trial</span>
+          </div>
+          <div className="benefit-item">
+            <FaCheck />
+            <span>No credit card required</span>
+          </div>
+          <div className="benefit-item">
+            <FaCheck />
+            <span>Cancel anytime</span>
+          </div>
+          <div className="benefit-item">
+            <FaCheck />
+            <span>All premium features</span>
+          </div>
+          <div className="benefit-item">
+            <FaCheck />
+            <span>24/7 support</span>
+          </div>
+          <div className="benefit-item">
+            <FaCheck />
+            <span>Bank-level security</span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
